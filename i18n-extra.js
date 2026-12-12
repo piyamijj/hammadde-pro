@@ -2,7 +2,11 @@
 (function(){
 if((function(){try{return localStorage.getItem('lang')}catch(e){return null}})()!=='fa')return;
 var FA={
-'Toplam maliyet / ton ürün':'کل هزینه / تن محصول','USD/ton ürün':'دلار/تن محصول','PDF indir':'دانلود PDF','parti toplamı':'جمع محموله','alış fiyatı girin':'قیمت خرید را وارد کنید',
+'Parti (ton, girdi) – satın alınan':'محموله (تن، ورودی) – خریداری‌شده','Satış tonu (ton ürün)':'تناژ فروش (تن محصول)','Kazanç / ton (satış − maliyet)':'سود / تن (فروش − هزینه)','Toplam kazanç':'کل سود','Girdi partisi':'محموله ورودی','fire sonrası':'پس از ضایعات','ürün; parti kazancı':'محصول؛ سود محموله',
+'Satış tonu üzerinden toplam':'جمع بر اساس تناژ فروش','Toplam maliyet = ':'کل هزینه = ','Satış geliri = ':'درآمد فروش = ','Toplam kazanç = ':'کل سود = ',' (satış − maliyet)':' (فروش − هزینه)','Satış tonu ':'تناژ فروش ',
+'Fire sonrası verim':'بازده پس از ضایعات','ürün satmak için':'محصول برای فروش','t girdi gerekir':'تن ورودی لازم است','Alınan ':'خریداری‌شده ','t girdiden ':'تن ورودی ','t ürün çıkar':'تن محصول به دست می‌آید',
+'Pozitif kazanç':'سود مثبت','Negatif kazanç':'سود منفی','ton satışta toplam':'تن فروش، مجموع','girdi partisinde':'تن ورودی، سود','Satış için gereken girdi (ton)':'ورودی لازم برای فروش (تن)','Fire sonrası satılabilir ürün (ton)':'محصول قابل فروش پس از ضایعات (تن)',
+'Marj ve kazanç':'حاشیه و سود','Parti kazancı (girdi partisi)':'سود محموله (محموله ورودی)','Satış geliri (girdi partisi, ':'درآمد فروش (محموله ورودی، ','Toplam maliyet / ton ürün':'کل هزینه / تن محصول','USD/ton ürün':'دلار/تن محصول','PDF indir':'دانلود PDF','parti toplamı':'جمع محموله','alış fiyatı girin':'قیمت خرید را وارد کنید',
 'Fire kaybı (alışa dahil, bilgi)':'زیان ضایعات (در خرید گنجانده، اطلاعاتی)','alış maliyetinin içinde, ayrıca eklenmez':'در هزینه خرید گنجانده شده، جداگانه اضافه نمی‌شود','Fire kaybı':'زیان ضایعات',
 'İran çıkış maliyeti (B8) = alış + fire + fason':'هزینه خروج ایران (B8) = خرید + ضایعات + قراردادی','İran alış (B5)':'خرید ایران (B5)','Fason işçilik (B6)':'دستمزد قراردادی (B6)','Fire etkisi':'اثر ضایعات',
 'Hammadde Pro – Maliyet ve marj raporu':'هامادده پرو – گزارش هزینه و حاشیه سود','Girdiler':'ورودی‌ها','Satılacak ürün (ton)':'محصول قابل فروش (تن)','Alış (USD/ton)':'خرید (دلار/تن)','Satış fiyatı (USD/ton)':'قیمت فروش (دلار/تن)',

@@ -63,7 +63,8 @@ button{font:inherit;font-weight:600;background:var(--s2);color:var(--tx);border:
    <div><label>Türkiye Real satış (USD/ton) – elle</label><input id="sellref" type="number" step="10" oninput="saveTR()" placeholder="elle girin"><div class="hint" id="trsrc"></div></div>
    <div class="warn" id="catinfo" style="grid-column:1/-1"></div>
    <div><label>Ürün grubu / GTİP</label><select id="hs" onchange="hsChange()"><option value="hdpe">HDPE 3901.20</option><option value="ldpe">LDPE/LLDPE 3901.10</option><option value="flat">Düz granül / çapak (ek yük yok)</option><option value="own">Diğer (elle)</option></select></div>
-   <div><label>Parti (ton, girdi)</label><input id="q" type="number" value="24" step="1"></div>
+   <div><label>Parti (ton, girdi) – satın alınan</label><input id="q" type="number" value="24" step="1"></div>
+   <div><label>Satış tonu (ton ürün)</label><input id="stn" type="number" value="24" step="1"><div class="hint" id="stnh"></div></div>
    <div><label>Alış para birimi</label><select id="cur" onchange="calc()"><option value="usd">USD/ton</option><option value="tmn">Toman/kg</option></select></div>
    <div><label id="buyl">Alış (USD/ton)</label><input id="buy" type="number" value="" step="10" placeholder="elle girin"></div>
    <div><label>Nakliye (USD/ton)</label><input id="frt" type="number" value="" step="5" placeholder="elle girin"></div>
@@ -154,6 +155,7 @@ function calc(){
  const convT=out>0?(c_fas+c_ene+c_ftr+addC)/out:0;
  const rev=sell*out, margin=rev-total;
  const costT=out>0?total/out:0, mT=out>0?margin/out:0;
+ const S=g('stn'),totC=costT*S,totG=mT*S,reqIn=out>0?S*Q/out:0,yld=Q>0?out/Q:0;
  const perOut=x=>out>0?f(x/out,1):'–', fireLoss=c_buy*fire;
  const R=(l,pi,pb,cls)=>`<tr${cls?' class="'+cls+'"':''}><td>${l}</td><td class="n">${pi}</td><td class="n">${f(pb)}</td><td class="n">${perOut(pb)}</td></tr>`;
  $('tb').innerHTML=`<tr><th>Kalem</th><th class="n">USD/ton girdi</th><th class="n">Parti USD</th><th class="n">USD/ton ürün</th></tr>`
@@ -173,13 +175,22 @@ function calc(){
  +`<tr class="tot"><td>Toplam maliyet / ton ürün</td><td class="n">–</td><td class="n">–</td><td class="n">${f(costT,1)}</td></tr>`
  +`<tr><td>Satış geliri</td><td class="n">${f(sell,1)}/ton</td><td class="n">${f(rev)}</td><td class="n">${f(sell,1)}</td></tr>`
  +`<tr class="tot"><td>Parti marjı</td><td class="n">–</td><td class="n ${margin>=0?'pos':'neg'}">${f(margin)}</td><td class="n ${margin>=0?'pos':'neg'}">${f(mT,1)}</td></tr>`
- +`<tr><td>KDV (indirilebilir, geçici nakit çıkışı)</td><td class="n">${f(vat,1)}</td><td class="n">${f(vat*Q)}</td><td class="n">${perOut(vat*Q)}</td></tr>`;
- window.LASTC={buy,fr,cif,dp,duty,ek,fas,ene,ftr,oth,fire,Q,out,good,kgT,usdT,addC,c_buy,c_frt,c_duty,c_ek,c_fas,c_ene,c_ftr,c_oth,total,costT,rev,margin,mT,vat,sell,convT,fireLoss};
+ +`<tr><td>KDV (indirilebilir, geçici nakit çıkışı)</td><td class="n">${f(vat,1)}</td><td class="n">${f(vat*Q)}</td><td class="n">${perOut(vat*Q)}</td></tr>`
+ +`<tr class="tot"><td colspan="4">Satış tonu üzerinden toplam (${f(S,2)} ton ürün)</td></tr>`
+ +`<tr><td>Toplam maliyet = ${f(costT,1)} × ${f(S,2)}</td><td class="n">–</td><td class="n">${f(totC)}</td><td class="n">${f(costT,1)}</td></tr>`
+ +`<tr><td>Satış geliri = ${f(sell,1)} × ${f(S,2)}</td><td class="n">–</td><td class="n">${f(sell*S)}</td><td class="n">${f(sell,1)}</td></tr>`
+ +`<tr class="tot"><td>Toplam kazanç = ${f(mT,1)} × ${f(S,2)} (satış − maliyet)</td><td class="n">–</td><td class="n ${totG>=0?'pos':'neg'}">${f(totG)}</td><td class="n ${totG>=0?'pos':'neg'}">${f(mT,1)}</td></tr>`;
+ $('stnh').textContent=`Fire sonrası verim %${f(yld*100,1)}: ${f(S,2)} t ürün satmak için ${f(reqIn,2)} t girdi gerekir. Alınan ${f(Q,2)} t girdiden ${f(out,2)} t ürün çıkar.`;
+ window.LASTC={S,totC,totG,reqIn,yld,buy,fr,cif,dp,duty,ek,fas,ene,ftr,oth,fire,Q,out,good,kgT,usdT,addC,c_buy,c_frt,c_duty,c_ek,c_fas,c_ene,c_ftr,c_oth,total,costT,rev,margin,mT,vat,sell,convT,fireLoss};
  const ready=buy>0&&sell>0;
- $('k1').innerHTML=kpi('Toplam maliyet / ton ürün',buy>0?usd(costT,1):'–',buy>0?'parti toplamı '+usd(total):'alış fiyatı girin')+kpi('Marj / ton',ready?usd(mT,1):'–',ready&&costT>0?'%'+f(mT/costT*100,1)+' maliyete göre':'',mT>=0?'pos':'neg')+kpi('Parti marjı',ready?usd(margin):'–',ready&&rate?'≈ ₺'+f(margin*rate):'',margin>=0?'pos':'neg')+kpi('Kompaund dönüşüm / ton',usd(convT,1),'fason+enerji+nakliye+katkı')+kpi('KDV nakit bağlama',usd(vat*Q),'indirilebilir');
+ $('k1').innerHTML=kpi('Toplam maliyet / ton ürün',buy>0?usd(costT,1):'–',buy>0?'Satış tonu '+f(S,2)+' t: '+usd(costT,1)+' × '+f(S,2)+' = '+usd(totC):'alış fiyatı girin')
+ +kpi('Kazanç / ton (satış − maliyet)',ready?usd(mT,1):'–',ready&&costT>0?'%'+f(mT/costT*100,1)+' maliyete göre':'',mT>=0?'pos':'neg')
+ +kpi('Toplam kazanç ('+f(S,2)+' t)',ready?usd(totG):'–',ready?usd(mT,1)+' × '+f(S,2)+(rate?' ≈ ₺'+f(totG*rate):''):'',totG>=0?'pos':'neg')
+ +kpi('Girdi partisi: '+f(Q,2)+' t',usd(total),'fire sonrası '+f(out,2)+' t ürün; parti kazancı '+(ready?usd(margin):'–'))
+ +kpi('Kompaund dönüşüm / ton',usd(convT,1),'fason+enerji+nakliye+katkı')+kpi('KDV nakit bağlama',usd(vat*Q),'indirilebilir');
  let a='';
  if(!ready)a+=`<div class="warn">Hesap için alış ve satış fiyatını elle girin. Bu değerler otomatik çekilmez.</div>`;
- else a+=`<div class="warn ${margin>=0?'ok':'bad'}">${margin>=0?'Pozitif marj':'Negatif marj'}: parti ${usd(margin)}, ton başına ${usd(mT,1)}.</div>`;
+ else a+=`<div class="warn ${margin>=0?'ok':'bad'}">${margin>=0?'Pozitif kazanç':'Negatif kazanç'}: ton başına ${usd(mT,1)}; ${f(S,2)} ton satışta toplam ${usd(totG)}. (Alınan ${f(Q,2)} t girdi partisinde ${usd(margin)}.)</div>`;
  if(ek>0)a+=`<div class="warn bad">Ek mali yük ${f(ek)} USD/ton varsayılmıştır; doğrulanmamıştır. Düz granül/çapak için 0 olarak değerlendirilir; GTİP ve belge durumunu teyit edin.</div>`;
  if(fire>0.15)a+=`<div class="warn">Fire %${f(fire*100,1)} yüksek.</div>`;
  $('alerts').innerHTML=a;
@@ -239,12 +250,12 @@ function pdfIndir(){const L=window.LASTC;if(!L){return;}
  const al=[...document.querySelectorAll('#alerts .warn')].map(e=>`<div class="w">${e.innerHTML}</div>`).join('');
  const ay=[...document.querySelectorAll('#izah .warn')].map(e=>`<div class="w">${e.innerHTML}</div>`).join('');
  $('rep').innerHTML=`<h1>Hammadde Pro – Maliyet ve marj raporu</h1><div class="s">${new Date().toLocaleString('tr-TR')} · USD/TRY ${$('usdtry').value||'–'} · USD/toman ${$('usdtmn').value||'–'}</div>
- <h2>Girdiler</h2><table><tr><td>Tür</td><td>${cat}</td><td>Renk</td><td>${col}</td></tr><tr><td>Fason işlemi</td><td>${fp}</td><td>Parti (ton, girdi)</td><td>${f(L.Q,1)}</td></tr><tr><td>Fire</td><td>%${f(L.fire*100,1)}</td><td>Satılacak ürün (ton)</td><td>${f(L.out,2)}</td></tr><tr><td>Alış (USD/ton)</td><td>${f(L.buy,1)}</td><td>Satış fiyatı (USD/ton)</td><td>${f(L.sell,1)}</td></tr><tr><td>Gümrük vergisi</td><td>%${f(L.dp*100,1)}</td><td>KDV</td><td>%${f(g('vat'))}</td></tr></table>
+ <h2>Girdiler</h2><table><tr><td>Tür</td><td>${cat}</td><td>Renk</td><td>${col}</td></tr><tr><td>Fason işlemi</td><td>${fp}</td><td>Parti (ton, girdi)</td><td>${f(L.Q,1)}</td></tr><tr><td>Fire</td><td>%${f(L.fire*100,1)}</td><td>Fire sonrası satılabilir ürün (ton)</td><td>${f(L.out,2)}</td></tr><tr><td>Satış tonu (ton ürün)</td><td>${f(L.S,2)}</td><td>Satış için gereken girdi (ton)</td><td>${f(L.reqIn,2)}</td></tr><tr><td>Alış (USD/ton)</td><td>${f(L.buy,1)}</td><td>Satış fiyatı (USD/ton)</td><td>${f(L.sell,1)}</td></tr><tr><td>Gümrük vergisi</td><td>%${f(L.dp*100,1)}</td><td>KDV</td><td>%${f(g('vat'))}</td></tr></table>
  <h2>Maliyet dökümü</h2><table><tr><th>Kalem</th><th class="n">USD/ton girdi</th><th class="n">Parti USD</th><th class="n">USD/ton ürün</th></tr>
  ${row('Hammadde alış',f(L.buy,1),f(L.c_buy),po(L.c_buy))}${row('Nakliye',f(L.fr,1),f(L.c_frt),po(L.c_frt))}${row('Gümrük vergisi',f(L.duty,1),f(L.c_duty),po(L.c_duty))}${row('Kompaund ek mali yük (varsayım)',f(L.ek,1),f(L.c_ek),po(L.c_ek))}${row('Fason ücreti',f(L.fas,1),f(L.c_fas),po(L.c_fas))}${row('Enerji',f(L.ene,1),f(L.c_ene),po(L.c_ene))}${row('Fason nakliye',f(L.ftr,1),f(L.c_ftr),po(L.c_ftr))}${row('Katkı reçetesi',f(L.Q>0?L.addC/L.Q:0,1),f(L.addC),po(L.addC))}${row('Diğer masraf',f(L.oth,1),f(L.c_oth),po(L.c_oth))}${row('Toplam maliyet',f(L.Q>0?L.total/L.Q:0,1),f(L.total),f(L.costT,1),1)}
  ${row('Fire kaybı (alışa dahil, bilgi)',f(L.buy*L.fire,1),f(L.fireLoss),po(L.fireLoss))}</table>
  <h2>Katkı reçetesi (tahmini)</h2><table>${rec}</table>
- <h2>Marj</h2><table>${row('Satış geliri','',f(L.rev),f(L.sell,1))}${row('Parti marjı','',f(L.margin),f(L.mT,1),1)}${row('KDV nakit bağlama (indirilebilir)','',f(L.vat*L.Q),'')}</table>
+ <h2>Marj ve kazanç</h2><table>${row('Satış geliri (girdi partisi, '+f(L.out,2)+' t ürün)','',f(L.rev),f(L.sell,1))}${row('Parti kazancı (girdi partisi)','',f(L.margin),f(L.mT,1),1)}${row('Toplam maliyet = '+f(L.costT,1)+' × '+f(L.S,2),'',f(L.totC),f(L.costT,1))}${row('Toplam kazanç = '+f(L.mT,1)+' × '+f(L.S,2)+' (satış − maliyet)','',f(L.totG),f(L.mT,1),1)}${row('KDV nakit bağlama (indirilebilir)','',f(L.vat*L.Q),'')}</table>
  <h2>Uyarılar</h2>${al}<div class="w">Fason ücreti, katkı reçetesi ve ek mali yük tahmini/doğrulanmamış varsayımlardır; fiyatlar kullanıcı listesi ve elle girişten gelir. Yatırım/hukuk danışmanlığı değildir.</div>
  <h2>Arbitraj özeti</h2><table>${LAST2?row('Toplam maliyet (B14)','','',usd(LAST2.b14,1)+'/t')+row('Satış (B13)','','',usd(LAST2.b13,1)+'/t')+row('Net kâr (B15)','','',usd(LAST2.b15,1)+'/t',1):''}</table>${ay}`;
  setTimeout(()=>window.print(),150);}
