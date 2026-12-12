@@ -57,8 +57,8 @@ button{font:inherit;font-weight:600;background:var(--s2);color:var(--tx);border:
  <section class="card"><h2>Girdiler (parti başına)</h2>
   <div class="grid">
    <div><label>Hammadde türü / kullanım</label><select id="cat" onchange="catChange()"></select></div>
-   <div><label>Renk sınıfı</label><select id="col" onchange="buildRecipe(true);loadTR();calc()"><option>Natürel</option><option>Beyaz</option><option>Gri</option><option>Mavi</option><option>Karışık</option></select></div>
-   <div><label>Kalite</label><select id="grd" onchange="loadTR()"><option>A (temiz, yıkanmış)</option><option>B (ortalama)</option><option>C (düşük)</option></select></div>
+   <div><label>Renk sınıfı</label><select id="col" onchange="buildRecipe(true);loadTR();calc()"><option value="Natürel">Natürel</option><option value="Beyaz">Beyaz</option><option value="Gri">Gri</option><option value="Mavi">Mavi</option><option value="Karışık">Karışık</option></select></div>
+   <div><label>Kalite</label><select id="grd" onchange="loadTR()"><option value="A">A (temiz, yıkanmış)</option><option value="B">B (ortalama)</option><option value="C">C (düşük)</option></select></div>
    <div><label>Türkiye Real satış (USD/ton) – elle</label><input id="sellref" type="number" step="10" oninput="saveTR()" placeholder="elle girin"><div class="hint" id="trsrc"></div></div>
    <div class="warn" id="catinfo" style="grid-column:1/-1"></div>
    <div><label>Ürün grubu / GTİP</label><select id="hs" onchange="hsChange()"><option value="hdpe">HDPE 3901.20</option><option value="ldpe">LDPE/LLDPE 3901.10</option><option value="flat">Düz granül / çapak (ek yük yok)</option><option value="own">Diğer (elle)</option></select></div>
@@ -311,4 +311,5 @@ function ilApply(t){try{const j=JSON.parse(t);if(!j.rows||!j.rates)throw 0;local
 function ilPaste(){ilApply($('ilt').value);}
 function ilFile(el){const fl=el.files[0];if(!fl)return;fl.text().then(ilApply);}
 $('presets').innerHTML=PRE.map((p,i)=>`<button onclick="pre(${i})">${p}</button>`).join('');catInit();loadRates();loadPrices();loadIL();calc();
-</script></body></html>
+</script>
+<script src="i18n.js"></script></body></html>
