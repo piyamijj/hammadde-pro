@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hammadde Pro – İran ithalat ve fason hesaplayıcı</title>
+<style>
+:root{--bg:#0b1220;--s1:#111a2e;--s2:#17233d;--bd:#293c63;--tx:#e8eefc;--mt:#9bb0d6;--ac:#38bdf8;--gn:#22c55e;--am:#f59e0b;--rd:#ef4444}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:rgba(11,18,32,.96);border-bottom:1px solid var(--bd);padding:10px 14px}
+h1{margin:0;font-size:1.1rem}header small{color:var(--mt)}
+main{max-width:1100px;margin:0 auto;padding:12px}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+h2{font-size:1rem;margin:0 0 8px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tab{flex:1;padding:10px;border:1px solid var(--bd);background:var(--s1);color:var(--mt);border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.tab.on{background:var(--ac);color:#061224;border-color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{display:block;font-size:.78rem;color:var(--mt);font-weight:600;margin-bottom:3px}
+input,select{width:100%;background:#0a1222;color:#fff;border:1px solid var(--bd);border-radius:6px;padding:10px;font-size:16px;font-family:inherit}
+.hint{font-size:.72rem;color:var(--mt);margin-top:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px}.kpi .l{font-size:.74rem;color:var(--mt)}.kpi .v{font-size:1.25rem;font-weight:700}.kpi .s{font-size:.72rem;color:var(--mt)}
+.pos{color:var(--gn)}.neg{color:var(--rd)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:7px 6px;border-bottom:1px solid rgba(41,60,99,.5);text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;background:rgba(56,189,248,.08)}
+.warn{background:rgba(245,158,11,.1);border-left:4px solid var(--am);border-radius:6px;padding:9px;font-size:.82rem;margin:8px 0}
+.ok{border-left-color:var(--gn);background:rgba(34,197,94,.08)}.bad{border-left-color:var(--rd);background:rgba(239,68,68,.1)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:140px}
+button{font:inherit;font-weight:600;background:var(--s2);color:var(--tx);border:1px solid var(--bd);border-radius:7px;padding:9px 12px;cursor:pointer}button.pr{background:var(--ac);color:#061224;border-color:var(--ac)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:700}.b-a{background:rgba(34,197,94,.18);color:var(--gn)}.b-m{background:rgba(245,158,11,.18);color:var(--am)}.b-r{background:rgba(239,68,68,.18);color:var(--rd)}
+.tw{overflow-x:auto}.hide{display:none}
+</style></head><body>
+<header><h1>Hammadde Pro</h1><small>Plastik çapak/granül · İran ithalatı · fason · marj</small></header>
+<main>
+<section class="card" id="ratebox">
+ <h2>Güncel kur</h2>
+ <div class="row">
+  <div><label>USD/TRY</label><input id="usdtry" type="number" step="0.01" inputmode="decimal"></div>
+  <div><label>USD/Toman (serbest piyasa)</label><input id="usdtmn" type="number" step="100" inputmode="decimal" placeholder="elle girin"></div>
+  <div style="flex:0 0 auto"><button class="pr" onclick="loadRates()">Kuru yenile</button></div>
+ </div>
+ <div class="hint" id="rateinfo">Yükleniyor…</div>
+ <div class="hint">Kurlar sunucudan otomatik gelir; çekilemezse elle girin. Alış fiyatları elle girilir (uydurulmaz).</div>
+</section>
+
+<div class="tabs"><button class="tab on" id="t1" onclick="tab(1)">İran ithalat / fason</button><button class="tab" id="t2" onclick="tab(2)">İran arbitraj (eski)</button></div>
+
+<div id="p1">
+<section class="card"><h2>İran fiyat tablosu (listeden)</h2>
+<div class="hint" id="ilinfo"></div>
+<div class="row" style="margin:8px 0"><div><label>Pazar</label><select id="ilm" onchange="renderIL()"><option value="">Hepsi</option><option value="borsa">Borsa (IME baz)</option><option value="serbest">Serbest piyasa (virgin)</option><option value="capak">Çapak / hurda</option></select></div>
+<div><label>Tür ara</label><input id="ilq" oninput="renderIL()" placeholder="HDPE, PP, LLDPE…"></div>
+<div><label>Yeni listeyi yükle (JSON)</label><input type="file" id="ilf" accept=".json" onchange="ilFile(this)"></div></div>
+<details><summary style="cursor:pointer;color:var(--ac)">JSON yapıştır ile güncelle</summary><textarea id="ilt" rows="5" style="width:100%;background:#0a1222;color:#fff;border:1px solid var(--bd);border-radius:6px;margin-top:6px" placeholder="data/iran-prices.json biçimi"></textarea><button onclick="ilPaste()" style="margin-top:6px">Uygula</button><div class="hint">Cihazınızda saklanır. Kalıcı güncelleme için repodaki data/iran-prices.json dosyasını değiştirin.</div></details>
+<div class="tw"><table id="iltb"></table></div><div id="ilmiss"></div></section>
+
+ <div class="kpis" id="k1"></div>
+ <section class="card"><h2>Girdiler (parti başına)</h2>
+  <div class="grid">
+   <div><label>Hammadde türü / kullanım</label><select id="cat" onchange="catChange()"></select></div>
+   <div><label>Renk sınıfı</label><select id="col" onchange="loadTR()"><option>Natürel</option><option>Beyaz</option><option>Gri</option><option>Mavi</option><option>Karışık</option></select></div>
+   <div><label>Kalite</label><select id="grd" onchange="loadTR()"><option>A (temiz, yıkanmış)</option><option>B (ortalama)</option><option>C (düşük)</option></select></div>
+   <div><label>Türkiye Real satış (USD/ton) – elle</label><input id="sellref" type="number" step="10" oninput="saveTR()" placeholder="elle girin"><div class="hint" id="trsrc"></div></div>
+   <div class="warn" id="catinfo" style="grid-column:1/-1"></div>
+   <div><label>Ürün grubu / GTİP</label><select id="hs" onchange="hsChange()"><option value="hdpe">HDPE 3901.20</option><option value="ldpe">LDPE/LLDPE 3901.10</option><option value="flat">Düz granül / çapak (ek yük yok)</option><option value="own">Diğer (elle)</option></select></div>
+   <div><label>Parti (ton, girdi)</label><input id="q" type="number" value="24" step="1"></div>
+   <div><label>Alış para birimi</label><select id="cur" onchange="calc()"><option value="usd">USD/ton</option><option value="tmn">Toman/kg</option></select></div>
+   <div><label id="buyl">Alış (USD/ton)</label><input id="buy" type="number" value="" step="10" placeholder="elle girin"></div>
+   <div><label>Nakliye (USD/ton)</label><input id="frt" type="number" value="" step="5" placeholder="elle girin"></div>
+   <div><label>Gümrük vergisi (%) – CIF üzerinden</label><input id="duty" type="number" value="6.5" step="0.1"></div>
+   <div><label>KDV (%) – indirilebilir</label><input id="vat" type="number" value="20" step="1"></div>
+   <div><label>Kompaund ek mali yük (USD/ton)</label><input id="ek" type="number" value="200" step="5"><div class="hint">Varsayım, doğrulanmadı</div></div>
+   <div><label>Fason işçilik (USD/ton girdi)</label><input id="fas" type="number" value="" step="5" placeholder="elle girin"></div>
+   <div><label>Fire (%)</label><input id="fire" type="number" value="8" step="0.5"></div>
+   <div><label>Diğer masraf (USD/ton)</label><input id="oth" type="number" value="0" step="5"><div class="hint">Gümrükleme, antrepo, finansman vb.</div></div>
+   <div><label>Satış fiyatı (USD/ton)</label><input id="sell" type="number" value="" step="10" placeholder="elle girin"></div>
+  </div>
+  <h2 style="margin-top:14px">Katkılar (iyi ürün ağırlığına % olarak)</h2>
+  <div class="grid">
+   <div><label>Antioksidan MB (%)</label><input id="a1p" type="number" value="0" step="0.1"></div><div><label>Antioksidan MB (USD/ton)</label><input id="a1c" type="number" value="0" step="50"></div>
+   <div><label>Virgin harman (%)</label><input id="a2p" type="number" value="0" step="1"></div><div><label>Virgin (USD/ton)</label><input id="a2c" type="number" value="0" step="10"></div>
+   <div><label>Renk MB (%)</label><input id="a3p" type="number" value="0" step="0.1"></div><div><label>Renk MB (USD/ton)</label><input id="a3c" type="number" value="0" step="50"></div>
+  </div>
+ </section>
+ <section class="card"><h2>Maliyet dökümü</h2><div class="tw"><table id="tb"></table></div><div id="alerts"></div></section>
+</div>
+
+<div id="p2" class="hide">
+ <div class="kpis" id="k2"></div>
+ <section class="card"><h2>Eski hesaplayıcı girdileri</h2>
+  <div class="warn">Varsayılan sayılar eski hesaplayıcıdan alınmıştır, güncel değildir; kendi değerlerinizi girin. Dolar kurları toman cinsindendir.</div>
+  <div class="grid">
+   <div><label>Dolar serbest (toman)</label><input id="b1" type="number" value="291000"></div>
+   <div><label>Dolar ticari resmi (toman)</label><input id="b2" type="number" value="200723"></div>
+   <div><label>Tır tonajı (ton)</label><input id="b4" type="number" value="24"></div>
+   <div><label>İran alış fiyatı (toman/kg)</label><input id="b5" type="number" value="130000"></div>
+   <div><label>İran fason işçilik (toman/kg)</label><input id="b6" type="number" value="25000"></div>
+   <div><label>Fire (%)</label><input id="b7" type="number" value="8"></div>
+   <div><label>Lojistik + çıkış gideri (USD/ton)</label><input id="b9" type="number" value="110"></div>
+   <div><label>Döviz taahhüdü payı (%)</label><input id="b10" type="number" value="25"></div>
+   <div><label>TR vergi + gözetim (USD/ton)</label><input id="b12" type="number" value="120"></div>
+   <div><label>TR teslim satış (USD/ton)</label><input id="b13" type="number" value="1220"></div>
+   <div><label>Yıllık tur sayısı</label><input id="b17" type="number" value="4" min="1" max="12"></div>
+   <div><label>Başlangıç sermaye (USD)</label><input id="b20" type="number" value="100000"></div>
+   <div><label>Sermaye bileşik mi?</label><select id="bcmp"><option value="1">Evet</option><option value="0">Hayır (basit)</option></select></div>
+  </div>
+ </section>
+ <section class="card"><h2>Döküm</h2><div class="tw"><table id="tb2"></table></div></section>
+</div>
+
+<section class="card"><h2>Türkiye referans fiyatları (virgin)</h2><div id="vprices">Yükleniyor…</div>
+<div class="warn">Geri dönüşüm (çapak/regrind granül) ve renk bazlı (natürel/beyaz/gri/mavi/karışık) Türkiye fiyatı için doğrulanmış, herkese açık güvenilir kaynak bulunamadı: <b>veri yok</b>. Virgin fiyat tavan referanstır; geri dönüşüm satış fiyatını kendiniz girin.</div></section>
+<section class="card"><h2>Veri kaynakları ve durum</h2><table>
+<tr><td>USD/TRY</td><td><span class="badge b-a">Otomatik</span> open.er-api.com, yedek frankfurter.dev (sunucu API, 10 dk önbellek)</td></tr>
+<tr><td>USD/toman</td><td><span class="badge b-a">Otomatik</span> tgju.org serbest piyasa; çekilemezse elle</td></tr>
+<tr><td>İran borsa (IME), serbest piyasa, çapak</td><td><span class="badge b-m">Liste</span> Kullanıcının verdiği liste (13 Azar 1405), data/iran-prices.json; otomatik çekilmez, yeni liste yüklenerek güncellenir</td></tr>
+<tr><td>Türkiye virgin fiyat</td><td><span class="badge b-a">Otomatik</span> b2bPolymers.com (sunucu, 6 saat önbellek)</td></tr><tr><td>Türkiye geri dönüşüm / renk fiyatı</td><td><span class="badge b-r">Veri yok</span> güvenilir açık kaynak yok; elle (cihazda saklanır)</td></tr>
+<tr><td>Petkim</td><td><span class="badge b-r">Veri yok</span> fiyat yayımlamıyor</td></tr></table>
+<div class="hint">Yalnızca resmi borsa, kur sağlayıcıları ve bilinen sektör portalları kaynak kabul edilir; doğrulanamayan ilan sayfaları kullanılmaz. Fiyat uydurulmaz.</div></section>
+<div class="warn"><b>Uyarı:</b> Ek mali yük (HDPE 3901.20: 200, LDPE/LLDPE 3901.10: 120 USD/ton), gümrük %6,5 ve KDV %20 doğrulanmamış varsayımlardır; mevzuat değişebilir. Karar öncesi gümrük müşavirinizle teyit edin. KDV indirilebilir olduğu için maliyete eklenmez, yalnızca nakit bağlama olarak gösterilir. Bu araç yatırım/hukuk danışmanlığı değildir.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),g=id=>parseFloat($(id).value)||0;
+const f=(n,d=0)=>isFinite(n)?n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const usd=(n,d=0)=>(n<0?'-$':'$')+f(Math.abs(n),d);
+function tab(n){$('p1').classList.toggle('hide',n!==1);$('p2').classList.toggle('hide',n!==2);$('t1').classList.toggle('on',n===1);$('t2').classList.toggle('on',n===2);}
+function hsChange(){const v=$('hs').value;if(v==='hdpe')$('ek').value=200;if(v==='ldpe')$('ek').value=120;if(v==='flat')$('ek').value=0;calc();}
+function kpi(l,v,s,c){return `<div class="kpi"><div class="l">${l}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`}
+function calc(){
+ const rate=g('usdtry'),tmn=g('usdtmn');
+ let buy=g('buy');
+ if($('cur').value==='tmn'){ $('buyl').textContent='Alış (toman/kg)'; buy=tmn>0?g('buy')*1000/tmn:0; } else $('buyl').textContent='Alış (USD/ton)';
+ const Q=g('q'),fr=g('frt'),dp=g('duty')/100,vp=g('vat')/100,ek=g('ek'),fas=g('fas'),fire=Math.min(95,g('fire'))/100,oth=g('oth'),sell=g('sell');
+ const cif=buy+fr, duty=cif*dp, vat=(cif+duty+ek)*vp;
+ const good=Q*(1-fire);
+ let addM=0,addC=0;[1,2,3].forEach(i=>{const m=good*g('a'+i+'p')/100;addM+=m;addC+=m*g('a'+i+'c');});
+ const out=good+addM;
+ const c_buy=buy*Q,c_frt=fr*Q,c_duty=duty*Q,c_ek=ek*Q,c_fas=fas*Q,c_oth=oth*Q;
+ const total=c_buy+c_frt+c_duty+c_ek+c_fas+addC+c_oth;
+ const rev=sell*out, margin=rev-total;
+ const costT=out>0?total/out:0, mT=out>0?margin/out:0;
+ $('tb').innerHTML=`<tr><th>Kalem</th><th class="n">USD/ton girdi</th><th class="n">Parti USD</th></tr>
+ <tr><td>Hammadde alış</td><td class="n">${f(buy,1)}</td><td class="n">${f(c_buy)}</td></tr>
+ <tr><td>Nakliye</td><td class="n">${f(fr,1)}</td><td class="n">${f(c_frt)}</td></tr>
+ <tr><td>Gümrük vergisi (CIF=${f(cif)} × %${f(dp*100,1)})</td><td class="n">${f(duty,1)}</td><td class="n">${f(c_duty)}</td></tr>
+ <tr><td>Kompaund ek mali yük (varsayım)</td><td class="n">${f(ek,1)}</td><td class="n">${f(c_ek)}</td></tr>
+ <tr><td>Fason işçilik</td><td class="n">${f(fas,1)}</td><td class="n">${f(c_fas)}</td></tr>
+ <tr><td>Katkılar (antioksidan, virgin, renk)</td><td class="n">–</td><td class="n">${f(addC)}</td></tr>
+ <tr><td>Diğer masraf</td><td class="n">${f(oth,1)}</td><td class="n">${f(c_oth)}</td></tr>
+ <tr class="tot"><td>Toplam maliyet</td><td class="n">–</td><td class="n">${f(total)}</td></tr>
+ <tr><td>Satılacak ürün (ton) = girdi × (1−fire) + katkı</td><td class="n">–</td><td class="n">${f(out,2)}</td></tr>
+ <tr><td>Satış geliri</td><td class="n">${f(sell,1)}/ton</td><td class="n">${f(rev)}</td></tr>
+ <tr class="tot"><td>Parti marjı</td><td class="n">${f(mT,1)}/ton</td><td class="n ${margin>=0?'pos':'neg'}">${f(margin)}</td></tr>
+ <tr><td>KDV (indirilebilir, geçici nakit çıkışı)</td><td class="n">${f(vat,1)}</td><td class="n">${f(vat*Q)}</td></tr>`;
+ const ready=buy>0&&sell>0;
+ $('k1').innerHTML=kpi('Maliyet / ton ürün',ready?usd(costT):'–','')+kpi('Marj / ton',ready?usd(mT,1):'–',ready&&costT>0?'%'+f(mT/costT*100,1)+' maliyete göre':'',mT>=0?'pos':'neg')+kpi('Parti marjı',ready?usd(margin):'–',ready&&rate?'≈ ₺'+f(margin*rate):'',margin>=0?'pos':'neg')+kpi('KDV nakit bağlama',usd(vat*Q),'indirilebilir');
+ let a='';
+ if(!ready)a+=`<div class="warn">Hesap için alış ve satış fiyatını elle girin. Bu değerler otomatik çekilmez.</div>`;
+ else a+=`<div class="warn ${margin>=0?'ok':'bad'}">${margin>=0?'Pozitif marj':'Negatif marj'}: parti ${usd(margin)}, ton başına ${usd(mT,1)}.</div>`;
+ if(ek>0)a+=`<div class="warn bad">Ek mali yük ${f(ek)} USD/ton varsayılmıştır; doğrulanmamıştır. Düz granül/çapak için 0 olarak değerlendirilir; GTİP ve belge durumunu teyit edin.</div>`;
+ if(fire>0.15)a+=`<div class="warn">Fire %${f(fire*100,1)} yüksek.</div>`;
+ $('alerts').innerHTML=a;
+ calc2();
+}
+function calc2(){
+ const b1=Math.max(1,g('b1')),b2=Math.max(0,g('b2')),b4=Math.max(1,g('b4')),b5=g('b5'),b6=g('b6'),b7=Math.min(95,Math.max(0,g('b7')));
+ const b8=((b5/(1-b7/100))+b6)*1000/b1,b9=g('b9'),b10=Math.min(100,Math.max(0,g('b10'))),b12=g('b12'),b13=g('b13');
+ const b11=b13*(b10/100)*Math.max(0,1-b2/b1),b14=b8+b9+b11+b12,b15=b13-b14,roi=b14>0?b15/b14:0;
+ const turns=Math.min(12,Math.max(1,Math.round(g('b17')||1))),cap=Math.max(0,g('b20'));
+ const comp=$('bcmp').value==='1',end=comp?cap*Math.pow(1+roi,turns):cap*(1+roi*turns),ann=cap>0?(end/cap-1)*100:0;
+ $('tb2').innerHTML=`<tr><th>Kalem</th><th class="n">Değer</th></tr>
+ <tr><td>İran çıkış maliyeti (B8)</td><td class="n">${usd(b8,1)}/t</td></tr><tr><td>Lojistik (B9)</td><td class="n">${usd(b9,1)}/t</td></tr>
+ <tr><td>Döviz taahhüdü kur kaybı (B11)</td><td class="n">${usd(b11,1)}/t</td></tr><tr><td>TR vergi + gözetim (B12)</td><td class="n">${usd(b12,1)}/t</td></tr>
+ <tr class="tot"><td>Toplam maliyet (B14)</td><td class="n">${usd(b14,1)}/t</td></tr><tr><td>Satış (B13)</td><td class="n">${usd(b13,1)}/t</td></tr>
+ <tr class="tot"><td>Net kâr (B15)</td><td class="n ${b15>=0?'pos':'neg'}">${usd(b15,1)}/t</td></tr><tr><td>Sefer başı ROI (B16)</td><td class="n">%${f(roi*100,1)}</td></tr>
+ <tr><td>Bir tır net kâr (${b4} t)</td><td class="n">${usd(b15*b4)}</td></tr><tr><td>Yıl sonu sermaye (${turns} tur)</td><td class="n">${usd(end)} (%${f(ann,1)})</td></tr>`;
+ $('k2').innerHTML=kpi('Net kâr / ton',usd(b15,1),'',b15>=0?'pos':'neg')+kpi('Sefer ROI','%'+f(roi*100,1),'')+kpi('Bir tır net kâr',usd(b15*b4),'',b15>=0?'pos':'neg')+kpi('Yıllık getiri','%'+f(ann,1),usd(cap)+' → '+usd(end));
+}
+async function loadRates(){
+ const info=$('rateinfo');info.textContent='Kur çekiliyor…';let msg='';
+ try{const x=await fetch('/api/rates');const j=await x.json();
+  if(j.usdTry){$('usdtry').value=j.usdTry.usdTry.toFixed(4);msg+=`<div><span class="badge b-a">Otomatik</span> USD/TRY · ${j.usdTry.source} · sağlayıcı: ${j.usdTry.providerUpdated} · çekildi: ${new Date(j.fetchedAt).toLocaleString('tr-TR')}</div>`;}
+  else msg+=`<div><span class="badge b-r">Veri yok</span> USD/TRY çekilemedi, elle girin.</div>`;
+  if(j.usdToman){$('usdtmn').value=Math.round(j.usdToman.usdToman);msg+=`<div><span class="badge b-a">Otomatik</span> USD/toman · ${j.usdToman.source} · tarih: ${j.usdToman.providerUpdated} · çekildi: ${new Date(j.fetchedAt).toLocaleString('tr-TR')}</div>`;}
+  else msg+=`<div><span class="badge b-r">Veri yok</span> USD/toman çekilemedi, elle girin.</div>`;
+ }catch(e){msg=`<div><span class="badge b-r">Veri yok</span> Kur API'sine ulaşılamadı; elle girin.</div>`;}
+ info.innerHTML=msg;calc();
+}
+const CAT=[
+ ['HDPE şişirme','hdpe','MFI 0,2–1 (şişirme)','Natürel/mavi/karışık','Bidon, varil, şişe'],
+ ['HDPE enjeksiyon','hdpe','MFI 5–20','Natürel/beyaz/renkli','Kasa, kapak, sandalye'],
+ ['HDPE film','hdpe','MFI 0,05–0,5','Natürel/şeffaf','Elteks, poşet, çöp torbası'],
+ ['HDPE boru','hdpe','MFI 0,2–0,5 (PE100)','Siyah/mavi','Boru, tesisat'],
+ ['LDPE film','ldpe','MFI 0,3–2','Şeffaf/natürel','Jelatin, streç, poşet'],
+ ['LLDPE film','ldpe','MFI 0,8–2','Şeffaf/natürel','Streç, ambalaj filmi'],
+ ['PP enjeksiyon/homopolimer','flat','MFI 3–25','Natürel/beyaz/gri/karışık','Kasa, ev eşyası, oto parça'],
+ ['PP kopolimer','flat','MFI 3–25','Natürel/renkli','Darbe dayanımı gereken ürünler'],
+ ['PET','flat','IV 0,72–0,84','Şeffaf/mavi/yeşil','Şişe, elyaf, levha'],
+ ['Diğer','own','—','—','—']];
+$('hs').insertAdjacentHTML('afterend','');
+function catInit(){$('cat').innerHTML=CAT.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('');catChange();}
+function catChange(){const c=CAT[$('cat').value];$('catinfo').innerHTML=`<b>Tür:</b> ${c[0]} · <b>Akışkanlık:</b> ${c[2]} · <b>Renk:</b> ${c[3]} · <b>Kullanım:</b> ${c[4]}`;if(c[1]!=='own'){$('hs').value=c[1];hsChange();}loadTR();}
+function trKey(){return 'tr_'+$('cat').value+'_'+$('col').value+'_'+$('grd').value;}
+function loadTR(){const v=localStorage.getItem(trKey());$('sellref').value=v||'';$('trsrc').textContent=v?'Elle girdiniz (bu cihazda kayıtlı)':'Veri yok: Türkiye Real satış fiyatı otomatik alınamadı, elle girin.';}
+function saveTR(){const v=$('sellref').value;if(v){localStorage.setItem(trKey(),v);$('sell').value=v;calc();}$('trsrc').textContent=v?'Elle girdiniz (bu cihazda kayıtlı)':'Veri yok';}
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));
+$('hs').addEventListener('change',hsChange);
+async function loadPrices(){
+ const el=$('vprices');
+ try{const j=await (await fetch('/api/prices')).json();
+  if(!j.ok)throw 0;
+  window.VP=j;
+  el.innerHTML=`<div class="hint"><span class="badge b-a">Otomatik</span> <a style="color:var(--ac)" href="${j.url}">${j.source}</a> · ${j.month} aylık ortalama (spot: ${j.spotDate||'?'}) · ${j.unit} · çekildi ${new Date(j.fetchedAt).toLocaleString('tr-TR')}</div><div class="tw"><table><tr><th>Ürün (virgin)</th><th class="n">Aralık</th><th class="n">Orta</th><th></th></tr>`+Object.entries(j.prices).map(([k,v])=>`<tr><td>${k}</td><td class="n">${f(v.low)}–${f(v.high)}</td><td class="n">${f(v.mid)}</td><td><button onclick="useVP('${k}')">Satışa uygula</button></td></tr>`).join('')+`</table></div>`;
+ }catch(e){el.innerHTML='<span class="badge b-r">Veri yok</span> b2bPolymers fiyatları çekilemedi; elle girin.';}
+}
+function useVP(k){const v=window.VP.prices[k].mid;$('sell').value=v;$('sellref').value=v;calc();window.scrollTo({top:0,behavior:'smooth'});}
+
+let IL=null;
+async function loadIL(){try{const s=localStorage.getItem('il_custom');IL=s?JSON.parse(s):await (await fetch('data/iran-prices.json')).json();}catch(e){IL=null;$('iltb').innerHTML='<tr><td><span class="badge b-r">Veri yok</span> İran listesi yüklenemedi.</td></tr>';return;}renderIL();}
+function ilUsd(r){const R=IL.rates;const k=r.market==='borsa'?R.exchangeTomanPerUsd:R.freeTomanPerUsd;return r.tomanKg*1000/k;}
+function renderIL(){if(!IL)return;const m=$('ilm').value,q=$('ilq').value.toLowerCase();
+ $('ilinfo').innerHTML=`Liste tarihi: <b>${IL.listDate}</b> · serbest kur ${f(IL.rates.freeTomanPerUsd)} (${IL.rates.freeSource}) · borsa baz kuru ${f(IL.rates.exchangeTomanPerUsd)} (${IL.rates.exchangeSource})<br>Fiyatlar kullanıcının verdiği listeden alındı, otomatik güncellenmez.`;
+ let h='<tr><th>Pazar</th><th>Tür / sınıf</th><th>Üretici</th><th class="n">Toman/kg</th><th class="n">USD/ton</th><th class="n">TR geri dönüşüm satış USD/ton (elle)</th><th></th></tr>';
+ IL.rows.forEach((r,i)=>{if(m&&r.market!==m)return;if(q&&!(r.type+' '+r.grade).toLowerCase().includes(q))return;
+  const tr=localStorage.getItem('trs_'+r.market+r.type+r.grade+r.producer)||'';
+  h+=`<tr><td>${r.market}${r.form&&r.form!=='granül'?'<div class="hint">'+r.form+'</div>':''}</td><td>${r.type}<div class="hint">${r.grade}${r.color?' · '+r.color:''}</div></td><td>${r.producer}</td><td class="n">${f(r.tomanKg)}</td><td class="n">${f(ilUsd(r))}</td><td class="n"><input style="width:90px" type="number" value="${tr}" onchange="ilTR(${i},this.value)" placeholder="elle"></td><td><button onclick="pick(${i})">Seç</button></td></tr>`;});
+ $('iltb').innerHTML=h;
+ $('ilmiss').innerHTML='<div class="warn"><b>Listede veri yok:</b><br>'+IL.missing.map(x=>'• '+x).join('<br>')+'</div><div class="hint">'+Object.values(IL.sources).join('<br>')+'</div>';}
+function ilTR(i,v){const r=IL.rows[i];localStorage.setItem('trs_'+r.market+r.type+r.grade+r.producer,v);}
+function pick(i){const r=IL.rows[i];const u=ilUsd(r);$('cur').value='usd';$('buy').value=Math.round(u);
+ const t=r.type;let ci=t.startsWith('HDPE şişirme')||t.startsWith('HDPE boru')?0:t.startsWith('HDPE')?1:t.startsWith('LLDPE')?5:t.startsWith('LDPE')?4:t.startsWith('PP')?6:9;
+ if(t.startsWith('HDPE şişirme'))ci=0;if(t.startsWith('HDPE boru'))ci=3;if(t.startsWith('HDPE')&&r.market!=='capak')ci=1;
+ $('cat').value=ci;catChange();
+ const tr=localStorage.getItem('trs_'+r.market+r.type+r.grade+r.producer);if(tr){$('sell').value=tr;$('sellref').value=tr;}
+ if(r.market==='capak'){$('grd').selectedIndex=2;}
+ $('buy').value=Math.round(u);calc();window.scrollTo({top:document.getElementById('k1').offsetTop-70,behavior:'smooth'});}
+function ilApply(t){try{const j=JSON.parse(t);if(!j.rows||!j.rates)throw 0;localStorage.setItem('il_custom',t);IL=j;renderIL();}catch(e){alert('Geçersiz JSON: rows ve rates alanları gerekli.');}}
+function ilPaste(){ilApply($('ilt').value);}
+function ilFile(el){const fl=el.files[0];if(!fl)return;fl.text().then(ilApply);}
+catInit();loadRates();loadPrices();loadIL();calc();
+</script></body></html>
