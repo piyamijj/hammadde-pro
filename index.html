@@ -75,7 +75,8 @@ button{font:inherit;font-weight:600;background:var(--s2);color:var(--tx);border:
   </div>
   <h2 style="margin-top:14px">Fason / kompaund dönüşüm</h2>
   <div class="grid">
-   <div><label>Fason ücreti (USD/ton girdi)</label><input id="fas" type="number" step="5" placeholder="elle girin"></div>
+   <div><label>Fason işlemi</label><select id="fp" onchange="fasAuto(true)"><option value="auto">Otomatik (renk/katkı varsa kompaund)</option><option value="kir">Kırma + yıkama</option><option value="gran">Granülleme (ekstrüzyon)</option><option value="komp">Kompaundlama (katkılı)</option></select></div>
+   <div><label>Fason ücreti (USD/ton girdi) <span class="badge b-m">Tahmini</span></label><input id="fas" type="number" step="5"><div class="hint" id="fasn"></div></div>
    <div><label>Enerji (USD/ton girdi)</label><input id="ene" type="number" value="0" step="5"><div class="hint">Fason ücretine dahil değilse girin</div></div>
    <div><label>Fason gidiş-dönüş nakliye (USD/ton)</label><input id="ftr" type="number" value="0" step="5"></div>
   </div>
@@ -125,7 +126,6 @@ button{font:inherit;font-weight:600;background:var(--s2);color:var(--tx);border:
 <tr><td>USD/toman</td><td><span class="badge b-a">Otomatik</span> tgju.org serbest piyasa; çekilemezse elle</td></tr>
 <tr><td>İran borsa (IME), serbest piyasa, çapak</td><td><span class="badge b-m">Liste</span> Kullanıcının verdiği liste (13 Azar 1405), data/iran-prices.json; otomatik çekilmez, yeni liste yüklenerek güncellenir</td></tr>
 <tr><td>Türkiye virgin fiyat</td><td><span class="badge b-a">Otomatik</span> b2bPolymers.com (sunucu, 6 saat önbellek)</td></tr><tr><td>Türkiye geri dönüşüm / renk fiyatı</td><td><span class="badge b-r">Veri yok</span> güvenilir açık kaynak yok; elle (cihazda saklanır)</td></tr>
-<tr><td>Katkı reçetesi oranları ve fiyatları</td><td><span class="badge b-m">Tahmin</span> sektör pratiği, düzenlenebilir; kesin değer değil</td></tr>
 <tr><td>Petkim</td><td><span class="badge b-r">Veri yok</span> fiyat yayımlamıyor</td></tr></table>
 <div class="hint">Yalnızca resmi borsa, kur sağlayıcıları ve bilinen sektör portalları kaynak kabul edilir; doğrulanamayan ilan sayfaları kullanılmaz. Fiyat uydurulmaz.</div></section>
 <div class="warn"><b>Uyarı:</b> Ek mali yük (HDPE 3901.20: 200, LDPE/LLDPE 3901.10: 120 USD/ton), gümrük %6,5 ve KDV %20 doğrulanmamış varsayımlardır; mevzuat değişebilir. Karar öncesi gümrük müşavirinizle teyit edin. KDV indirilebilir olduğu için maliyete eklenmez, yalnızca nakit bağlama olarak gösterilir. Bu araç yatırım/hukuk danışmanlığı değildir.</div>
@@ -248,6 +248,7 @@ function trKey(){return 'tr_'+$('cat').value+'_'+$('col').value+'_'+$('grd').val
 function loadTR(){const v=localStorage.getItem(trKey());$('sellref').value=v||'';$('trsrc').textContent=v?'Elle girdiniz (bu cihazda kayıtlı)':'Veri yok: Türkiye Real satış fiyatı otomatik alınamadı, elle girin.';}
 function saveTR(){const v=$('sellref').value;if(v){localStorage.setItem(trKey(),v);$('sell').value=v;calc();}$('trsrc').textContent=v?'Elle girdiniz (bu cihazda kayıtlı)':'Veri yok';}
 document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));
+$('fas').addEventListener('input',()=>{$('fas').dataset.touched=1;});
 $('hs').addEventListener('change',hsChange);
 async function loadPrices(){
  const el=$('vprices');
@@ -275,7 +276,7 @@ const TYPER={ // [mfi,ao,uv,caco3,ppa,not]
  'PP kopolimer':[0,3,0,30,0,'PP kopolimer: darbe korunsun diye dolgu düşük'],
  'PET':[0,0,0,0,0,'PET: reçete bu araçta tanımlı değil, elle girin'],
  'Diğer':[0,0,0,0,0,'Elle girin']};
-function buildRecipe(fill){
+function buildRecipe(fill){setTimeout(()=>{if($('fp')&&$('rk0'))fasAuto(false)},0);
  const cat=CAT[$('cat').value][0],col=$('col').value,t=TYPER[cat]||TYPER['Diğer'],c=COLORP[col];
  const kg=[t[0],t[1],t[2],c[0],t[3],t[4]];
  if(!$('rtb').dataset.built){$('rtb').innerHTML='<tr><th>Bileşen</th><th class="n">kg/ton ürün</th><th class="n">USD/kg</th><th class="n">USD/ton</th></tr>'+RP.map((r,i)=>`<tr><td>${r[1]}</td><td class="n"><input id="rk${i}" type="number" step="0.5" style="width:80px" value="0"></td><td class="n"><input id="rp${i}" type="number" step="0.1" style="width:80px" value="${r[2]}"></td><td class="n" id="rc${i}">0</td></tr>`).join('')+'<tr class="tot"><td>Toplam</td><td class="n" id="rkt">0</td><td></td><td class="n" id="rct">0</td></tr>';$('rtb').dataset.built=1;
@@ -283,6 +284,10 @@ function buildRecipe(fill){
  if(fill){kg.forEach((v,i)=>$('rk'+i).value=v);$('rnote').textContent='Tahmin: '+t[5]+(c[1]?' · '+c[1]:'')+'. Sektör pratiği, kesin reçete değil.';}
 }
 function recSum(){let k=0,u=0;RP.forEach((r,i)=>{const kk=g('rk'+i),c=kk*g('rp'+i);k+=kk;u+=c;$('rc'+i).textContent=f(c,1);});$('rkt').textContent=f(k,1);$('rct').textContent=f(u,1);}
+const FAS={kir:[40,25,70,'Kırma+yıkama'],gran:[85,60,120,'Granülleme'],komp:[130,90,200,'Kompaundlama']};
+function fasAuto(force){let k=$('fp').value;if(k==='auto'){const hasAdd=g('rk0')+g('rk1')+g('rk2')+g('rk3')+g('rk4')+g('rk5')>0&&(g('rk3')>0||g('rk4')>0||g('rk0')>0);k=hasAdd?'komp':'gran';}
+ const r=FAS[k];if(force||!$('fas').dataset.touched)$('fas').value=r[0];
+ $('fasn').innerHTML=`${r[3]}: varsayılan <b>$${r[0]}</b>, tahmini aralık $${r[1]}–${r[2]}/ton. <b>Türkiye için yayımlanmış güncel fason fiyat bulunamadı</b>; sayılar kaynaksız tahmindir. Başlangıç noktası: eski hesaplayıcınızdaki İran fason ücreti (25.000 toman/kg ≈ $82–86/ton). Fasoncudan teklif alıp düzeltin.`;}
 let IL=null;
 async function loadIL(){try{const s=localStorage.getItem('il_custom');IL=s?JSON.parse(s):await (await fetch('data/iran-prices.json')).json();}catch(e){IL=null;$('iltb').innerHTML='<tr><td><span class="badge b-r">Veri yok</span> İran listesi yüklenemedi.</td></tr>';return;}renderIL();}
 function ilUsd(r){const R=IL.rates;const k=r.market==='borsa'?R.exchangeTomanPerUsd:R.freeTomanPerUsd;return r.tomanKg*1000/k;}
