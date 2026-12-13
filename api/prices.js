@@ -16,6 +16,6 @@ module.exports = async (req, res) => {
     names.forEach((n, i) => { const [lo, hi] = vals[i].split('-').map(x => parseFloat(x.replace(/,/g, ''))); prices[n] = { low: lo, high: hi, mid: (lo + hi) / 2 }; });
     res.status(200).json({ ok: true, month: m[1], spotDate: d ? d[1] : null, unit: 'USD/ton, KDV hariç, aylık ortalama, göstergesel', grade: 'virgin', source: 'b2bPolymers.com', url: 'https://b2bpolymers.com/fiyatlar.html', prices, fetchedAt: new Date().toISOString() });
   } catch (e) {
-    res.status(200).json({ ok: false, error: 'Veri yok: b2bPolymers tablosu okunamadı.' });
+    res.status(200).json({ ok: false, error: 'Veri yok: b2bPolymers tablosu okunamadı.', source: 'b2bPolymers.com', url: URL_, fetchedAt: new Date().toISOString() });
   }
 };
