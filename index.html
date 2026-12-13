@@ -28,6 +28,7 @@ label.chk{display:block;font-size:.85rem;color:var(--tx);font-weight:400;margin:
 button{font:inherit;font-weight:600;background:var(--s2);color:var(--tx);border:1px solid var(--bd);border-radius:7px;padding:9px 12px;cursor:pointer}button.pr{background:var(--ac);color:#061224;border-color:var(--ac)}
 .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:700}.b-a{background:rgba(34,197,94,.18);color:var(--gn)}.b-m{background:rgba(245,158,11,.18);color:var(--am)}.b-r{background:rgba(239,68,68,.18);color:var(--rd)}
 .tw{overflow-x:auto}.hide{display:none}
+.bar{height:14px;background:#0a1222;border:1px solid var(--bd);border-radius:99px;overflow:hidden;margin:6px 0}.bar>i{display:block;height:100%;background:var(--gn);border-radius:99px;transition:width .2s}
 @media print{body{background:#fff;color:#000;font-size:11pt}header,main,.tabs{display:none!important}#rep{display:block!important}#rep h1{font-size:16pt;margin:0 0 4px}#rep h2{font-size:12pt;margin:14px 0 4px;border-bottom:1px solid #999}#rep table{width:100%;border-collapse:collapse;font-size:9.5pt}#rep td,#rep th{border-bottom:1px solid #ccc;padding:3px 5px;text-align:left;color:#000}#rep td.n,#rep th.n{text-align:right}#rep tr.tot td{font-weight:700;background:#eee}#rep .w{border-left:3px solid #c80;padding:4px 8px;margin:4px 0;font-size:9.5pt;background:#fff8e8}#rep .s{font-size:8.5pt;color:#444}html[dir=rtl] #rep td,html[dir=rtl] #rep th{text-align:right}html[dir=rtl] #rep td.n,html[dir=rtl] #rep th.n{text-align:left}@page{margin:14mm}}#rep{display:none}
 </style></head><body>
 <header><h1>Hammadde Pro</h1><small>Plastik çapak/granül · İran ithalatı · fason · marj</small></header>
@@ -91,6 +92,21 @@ button{font:inherit;font-weight:600;background:var(--s2);color:var(--tx);border:
   <div class="hint" id="rnote"></div>
  </section>
  <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Maliyet dökümü</h2><span><button onclick="csvMainIndir()">CSV indir</button> <button class="pr" onclick="pdfIndir()">PDF indir</button></span></div><div class="tw"><table id="tb"></table></div><div id="alerts"></div></section>
+ <section class="card"><h2>200 USD/ton ek yükü telafi senaryosu <span class="badge b-m">Senaryo</span></h2>
+  <div class="warn">Aşağıdaki değerler <b>senaryo varsayımıdır</b>, teklif değildir. Ek yükün kendisi değişmez; maliyet, satış ve döviz taahhüdü tarafında ne kadarının telafi edilebildiği gösterilir. Ek yük girdi tonuna, telafi ürün tonuna çevrilerek karşılaştırılır.</div>
+  <div class="grid">
+   <div><label>Çapak fiyat indirimi</label><div class="row"><div><input id="cmpScrap" type="number" value="10000" step="500"></div><div><select id="cmpScrapUnit"><option value="tmn">toman/kg girdi</option><option value="usd">USD/ton girdi</option></select></div></div><div class="hint" id="cmpScrapHint"></div></div>
+   <div><label>Yeni fire (%)</label><input id="cmpFire" type="number" value="5" step="0.5"><div class="hint">Mevcut fire ana girdiden alınır.</div></div>
+   <div><label>Fason indirimi (USD/ton girdi)</label><input id="cmpToll" type="number" value="20" step="5"></div>
+   <div><label>Nakliye indirimi (USD/ton girdi)</label><input id="cmpFreight" type="number" value="30" step="5"></div>
+   <div><label>Katkı tasarrufu (USD/ton ürün)</label><input id="cmpAdd" type="number" value="10" step="5"><div class="hint">Kaliteyi bozmayacak sınırda tutun.</div></div>
+   <div><label>Satış fiyatı artışı (USD/ton ürün)</label><input id="cmpSell" type="number" value="50" step="10"></div>
+   <div><label>Döviz taahhüdü payı – başlangıç (%)</label><input id="cmpFxNow" type="number" value="25" step="1" min="0" max="100"></div>
+   <div><label>Döviz taahhüdü payı – hedef (%)</label><input id="cmpFxTarget" type="number" value="10" step="1" min="0" max="100"><div class="hint">Yalnızca yasal yöntemlerle (mahsup, ithalat karşılığı, onaylı piyasada devir vb.) düşürülebilir.</div></div>
+   <div><label>Resmi/ticari kur (toman/USD)</label><input id="cmpOfficial" type="number" value="200723" step="100"><div class="hint">Serbest kur yukarıdaki canlı kurdan alınır.</div></div>
+  </div>
+  <div id="cmpOut" style="margin-top:10px"></div>
+ </section>
 </div>
 
 <div id="p2" class="hide">
@@ -221,7 +237,35 @@ function calc(){
  if(!rec.valid)a+=`<div class="warn bad">Katkı toplamı 1000 kg/ton üründen küçük olmalıdır.</div>`;
  if(fire>0.15)a+=`<div class="warn">Fire %${f(fire*100,1)} yüksek.</div>`;
  $('alerts').innerHTML=a;
+ renderCompensation({hasBuy,hasSell,Q,buy,fr,dp,vp,ek,fas,ene,ftr,oth,fire,sell,S,kgT,usdT,tmn});
  calc2();
+}
+function renderCompensation(L){
+ const el=$('cmpOut');if(!el)return;
+ const unit=$('cmpScrapUnit').value;
+ $('cmpScrapHint').textContent=unit==='tmn'?(L.tmn>0?'Canlı serbest kurla ≈ $'+f(g('cmpScrap')*1000/L.tmn,1)+'/ton girdi':'Canlı serbest kur gerekli.'):'USD/ton girdi olarak uygulanır.';
+ if(!L.hasBuy||!L.hasSell){window.LASTCMP=null;el.innerHTML='<div class="warn">Telafi hesabı için önce alış ve satış fiyatını girin; eksik girdide sonuç gösterilmez.</div>';return;}
+ const r=CalcCore.compensation({inputTons:L.Q,buyUsdPerInputTon:L.buy,freightUsdPerInputTon:L.fr,dutyRate:L.dp,vatRate:L.vp,ekUsdPerInputTon:L.ek,tollUsdPerInputTon:L.fas,otherUsdPerInputTon:L.ene+L.ftr+L.oth,additiveKgPerProductTon:L.kgT,additiveUsdPerProductTon:L.usdT,firePct:L.fire*100,sellUsdPerProductTon:L.sell,salesTons:L.S,scrapDiscountUnit:unit,scrapDiscountTomanKg:g('cmpScrap'),scrapDiscountUsdPerInputTon:g('cmpScrap'),freeToman:L.tmn,newFirePct:g('cmpFire'),tollDiscountUsdPerInputTon:g('cmpToll'),freightDiscountUsdPerInputTon:g('cmpFreight'),additiveSavingUsdPerProductTon:g('cmpAdd'),sellIncreaseUsdPerProductTon:g('cmpSell'),fxShareNowPct:g('cmpFxNow'),fxShareTargetPct:g('cmpFxTarget'),officialToman:g('cmpOfficial'),surveillanceThreshold:g('gozval'),hasSurveillanceDoc:$('gozdoc').checked,surveillanceExpiry:$('gozexp').value});
+ window.LASTCMP=r.valid?r:null;
+ if(!r.valid){el.innerHTML='<div class="warn bad">Telafi hesabı yapılamadı: serbest/resmi kur ve girdileri kontrol edin.</div>';return;}
+ const row=(l,v)=>`<tr><td>${l}</td><td class="n">${usd(v,1)}</td></tr>`;
+ el.innerHTML=`<div class="tw"><table><tr><th>Telafi kalemi (senaryo)</th><th class="n">USD/ton ürün</th></tr>`
+ +row('Çapak fiyat indirimi (gümrük etkisi dahil)',r.parts.scrap)
+ +row('Fire iyileşmesi (%'+f(L.fire*100,1)+' → %'+f(g('cmpFire'),1)+')',r.parts.fire)
+ +row('Fason indirimi',r.parts.toll)
+ +row('Nakliye indirimi (gümrük etkisi dahil)',r.parts.freight)
+ +row('Katkı tasarrufu',r.parts.additive)
+ +row('Satış fiyatı artışı',r.parts.sell)
+ +row('Döviz taahhüdü erimesi azalması',r.parts.fx)
+ +`<tr class="tot"><td>Toplam telafi</td><td class="n">${usd(r.totalCompensation,1)}</td></tr></table></div>`
+ +`<div style="margin-top:8px"><b>Ek yük:</b> ${usd(r.burdenPerProduct,1)}/ton ürün (${usd(L.ek)}/ton girdi) · <b>Kapanan:</b> ${usd(r.covered,1)} (%${f(r.coveredPct,1)}) · <b>Kalan:</b> ${usd(r.remaining,1)}/ton ürün</div>`
+ +`<div class="bar"><i style="width:${Math.min(100,Math.max(0,r.coveredPct)).toFixed(1)}%"></i></div>`
+ +`<div class="hint">Döviz erimesi: başlangıçta ${usd(r.erosionNow,1)}/ton ürün → hedefte ${usd(r.erosionTarget,1)}/ton ürün (satış × taahhüt% × (1 − resmi/serbest)).</div>`
+ +`<div class="kpis" style="margin-top:10px">`
+ +kpi('Yeni maliyet / ton ürün',usd(r.newCostT,1),'mevcut '+usd(r.baseCostT,1))
+ +kpi('Yeni kazanç / ton ürün',usd(r.newMarginT,1),'döviz erimesi sonrası; mevcut '+usd(r.baseMarginT,1),r.newMarginT>=0?'pos':'neg')
+ +kpi('Yeni toplam kazanç ('+f(L.S,2)+' t ürün)',usd(r.newSalesTotal),'satış tonu × yeni kazanç/ton',r.newSalesTotal>=0?'pos':'neg')
+ +`</div>`;
 }
 function setReg(){const v=$('reg').value;if(v==='diib'){$('b12').value=0;$('bdoc').checked=true;}if(v==='hdpe'){$('b12').value=200;$('bdoc').checked=true;}if(v==='ldpe'){$('b12').value=120;$('bdoc').checked=true;}if(v==='flat'){$('b12').value=0;$('bdoc').checked=true;}if(v==='nodoc'){$('bdoc').checked=false;}calc();}
 function syncB1(force){const t=g('usdtmn');if(t>0&&(force||!$('b1').dataset.touched)){$('b1').value=Math.round(t);delete $('b1').dataset.touched;$('b1hint').textContent='Canlı serbest kurdan senkronlandı.';}else if(t>0)$('b1hint').textContent='Elle değiştirildi; canlı kur otomatik ezmez.';calc();}
@@ -295,6 +339,7 @@ function pdfIndir(){const L=window.LASTC;if(!L){return;}
  ${row('Fire kaybı (alışa dahil, bilgi)',f(L.buy*L.fire,1),f(L.fireLoss),po(L.fireLoss))}</table>
  <h2>Katkı reçetesi (tahmini)</h2><table>${rec}</table>
  <h2>Marj ve kazanç</h2><table>${row('Satış geliri KDV hariç (girdi partisi, '+f(L.out,2)+' t ürün)','',L.hasSell?f(L.rev):'–',L.hasSell?f(L.sell,1):'–')}${row('Parti kazancı (girdi partisi)','',L.hasBuy&&L.hasSell?f(L.margin):'–',L.hasBuy&&L.hasSell?f(L.mT,1):'–',1)}${row('Toplam maliyet = '+(L.hasBuy?f(L.costT,1):'–')+' × '+f(L.S,2),'',L.hasBuy?f(L.totC):'–',L.hasBuy?f(L.costT,1):'–')}${row('Toplam kazanç = '+(L.hasBuy&&L.hasSell?f(L.mT,1):'–')+' × '+f(L.S,2)+' (satış − maliyet)','',L.hasBuy&&L.hasSell?f(L.totG):'–',L.hasBuy&&L.hasSell?f(L.mT,1):'–',1)}${row('Normal KDV nakit bağlama (indirilebilir varsayımı)','',L.hasBuy?f(L.vat*L.Q):'–','')}</table>
+ <h2>200 USD/ton ek yükü telafi senaryosu</h2>${window.LASTCMP?`<table>${row('Çapak fiyat indirimi','','',usd(LASTCMP.parts.scrap,1)+'/t ürün')}${row('Fire iyileşmesi','','',usd(LASTCMP.parts.fire,1)+'/t ürün')}${row('Fason indirimi','','',usd(LASTCMP.parts.toll,1)+'/t ürün')}${row('Nakliye indirimi','','',usd(LASTCMP.parts.freight,1)+'/t ürün')}${row('Katkı tasarrufu','','',usd(LASTCMP.parts.additive,1)+'/t ürün')}${row('Satış fiyatı artışı','','',usd(LASTCMP.parts.sell,1)+'/t ürün')}${row('Döviz taahhüdü erimesi azalması','','',usd(LASTCMP.parts.fx,1)+'/t ürün')}${row('Toplam telafi','','',usd(LASTCMP.totalCompensation,1)+'/t ürün',1)}${row('Ek yük (ürün tonuna çevrilmiş)','','',usd(LASTCMP.burdenPerProduct,1)+'/t ürün')}${row('Kapanan / kalan','','',usd(LASTCMP.covered,1)+' / '+usd(LASTCMP.remaining,1)+' USD/t ürün (%'+f(LASTCMP.coveredPct,1)+' kapandı)')}${row('Döviz erimesi başlangıç → hedef','','',usd(LASTCMP.erosionNow,1)+' → '+usd(LASTCMP.erosionTarget,1)+' USD/t ürün')}${row('Yeni maliyet / ton ürün','','',usd(LASTCMP.newCostT,1))}${row('Yeni kazanç / ton ürün (erime sonrası)','','',usd(LASTCMP.newMarginT,1),1)}${row('Yeni toplam kazanç ('+f(L.S,2)+' t ürün)','',usd(LASTCMP.newSalesTotal),'')}</table><div class="w">Telafi değerleri senaryo varsayımıdır, teklif değildir; ek yükün kendisi değişmez.</div>`:'<div class="w">Eksik alış/satış girdisi nedeniyle telafi hesabı gösterilmedi.</div>'}
  <h2>Uyarılar</h2>${al}<div class="w">Fason ücreti, katkı reçetesi ve ek mali yük tahmini/doğrulanmamış varsayımlardır; fiyatlar kullanıcı listesi ve elle girişten gelir. Yatırım/hukuk danışmanlığı değildir.</div>
  <h2>Arbitraj özeti</h2><table>${LAST2?row('Ek yük senaryosu (B12)','','',usd(LAST2.b12,1)+'/t ürün')+row('Gözetim kıymet farkı maliyeti','','',usd(LAST2.gozCost,1)+'/t ürün')+row('Toplam maliyet (B14)','','',usd(LAST2.b14,1)+'/t ürün')+row('Satış KDV hariç (B13)','','',usd(LAST2.b13,1)+'/t ürün')+row('Net kâr (B15)','','',usd(LAST2.b15,1)+'/t ürün',1)+row('Tır: '+f(LAST2.inputTons,2)+' t girdi → '+f(LAST2.outputTons,2)+' t ürün','',usd(LAST2.truckProfit),''):''}</table>${ay}`;
  setTimeout(()=>window.print(),150);}
